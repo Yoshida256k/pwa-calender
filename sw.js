@@ -4,7 +4,7 @@
 // つながらない・遅い（3 秒以上）ときは保存済みのファイルで表示する。
 // ファイルを追加・削除したら APP_FILES を直し、CACHE_VERSION を上げること。
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_PREFIX = 'my-calendar-pwa-';
 const CACHE = CACHE_PREFIX + CACHE_VERSION;
 const NETWORK_TIMEOUT_MS = 3000;
@@ -19,6 +19,7 @@ const APP_FILES = [
   './js/calendar-view.js',
   './js/dates.js',
   './js/editor.js',
+  './js/holidays.js',
   './js/menu.js',
   './js/modal.js',
   './js/pwa.js',

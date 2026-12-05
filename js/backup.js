@@ -4,9 +4,10 @@ import { toKey } from './dates.js';
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
-function serialize(notes) {
+// data: { notes: { "YYYY-MM-DD": "予定" }, offDays: ["YYYY-MM-DD", ...] }
+function serialize({ notes, offDays }) {
   return JSON.stringify(
-    { app: 'my-calendar', version: 1, exportedAt: new Date().toISOString(), notes },
+    { app: 'my-calendar', version: 1, exportedAt: new Date().toISOString(), notes, offDays },
     null,
     2,
   );
@@ -15,8 +16,8 @@ function serialize(notes) {
 const fileName = ext => `calendar-backup-${toKey(new Date())}.${ext}`;
 
 /** 端末の「ダウンロード」に .json として保存 */
-export function downloadBackup(notes) {
-  const url = URL.createObjectURL(new Blob([serialize(notes)], { type: 'application/json' }));
+export function downloadBackup(data) {
+  const url = URL.createObjectURL(new Blob([serialize(data)], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
   a.download = fileName('json');
@@ -27,7 +28,7 @@ export function downloadBackup(notes) {
 }
 
 // Android の共有機能は .json を送れないため、共有時は .txt にする（中身は同じ JSON）
-const shareFile = notes => new File([serialize(notes)], fileName('txt'), { type: 'text/plain' });
+const shareFile = data => new File([serialize(data)], fileName('txt'), { type: 'text/plain' });
 
 export function canShareBackup() {
   try {
@@ -38,9 +39,9 @@ export function canShareBackup() {
 }
 
 /** Googleドライブ・LINE などへ共有。キャンセル時は false */
-export async function shareBackup(notes) {
+export async function shareBackup(data) {
   try {
-    await navigator.share({ files: [shareFile(notes)], title: 'カレンダーのバックアップ' });
+    await navigator.share({ files: [shareFile(data)], title: 'カレンダーのバックアップ' });
     return true;
   } catch (e) {
     if (e?.name === 'AbortError') return false;
@@ -49,8 +50,8 @@ export async function shareBackup(notes) {
 }
 
 /**
- * バックアップの中身を検証して予定データを返す。
- * 新形式 { notes: {...} } と、初期版の生データ { "YYYY-MM-DD": "..." } の両方に対応。
+ * バックアップの中身を検証して { notes, offDays } を返す。
+ * 新形式 { notes: {...}, offDays: [...] } と、初期版の生データ { "YYYY-MM-DD": "..." } の両方に対応。
  */
 export function parseBackup(text) {
   let data;
@@ -67,5 +68,8 @@ export function parseBackup(text) {
   for (const [key, value] of Object.entries(source)) {
     if (DATE_KEY.test(key) && typeof value === 'string' && value.trim()) notes[key] = value;
   }
-  return notes;
+  const offDays = Array.isArray(data.offDays)
+    ? data.offDays.filter(k => typeof k === 'string' && DATE_KEY.test(k))
+    : [];
+  return { notes, offDays };
 }

@@ -48,6 +48,13 @@
         <h2 id="editorTitle"></h2>
         <button id="editorNext" class="icon-btn" type="button" aria-label="次の日">›</button>
       </div>
+      <div class="editor-options">
+        <span id="editorHoliday" class="holiday-name"></span>
+        <label class="offday-toggle">
+          <input id="editorOffDay" type="checkbox">
+          <span>会社の休み</span>
+        </label>
+      </div>
       <textarea id="editorText" rows="7" placeholder="予定を入力（自動で保存されます）"></textarea>
       <div class="sheet-actions">
         <button id="editorClear" class="btn" type="button">消去</button>
@@ -84,7 +91,10 @@
     <section class="menu-section">
       <h3>使い方</h3>
       <p>日付をタップすると予定を入力できます。入力した内容は自動で保存されます。<br>
-         カレンダーを左右にスワイプすると月を移動できます。</p>
+         カレンダーを左右にスワイプすると月を移動できます。<br>
+         祝日は赤い数字で表示されます。<br>
+         入力画面の「会社の休み」にチェックを入れると、その日のマスに色が付きます。</p>
+      <p class="legend"><span class="swatch"></span>会社の休み</p>
     </section>
   </dialog>
 </body>

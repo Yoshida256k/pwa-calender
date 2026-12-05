@@ -21,6 +21,7 @@ js/pwa.js               インストール・永続化・Service Worker 登録
 js/modal.js             ダイアログ開閉（Android の戻るボタン対応）
 js/swipe.js             左右スワイプで月移動
 js/dates.js             日付の計算
+js/holidays.js          日本の祝日の計算（2000〜2099年）
 icons/                  アプリアイコン（maskable は Android 用）
 ```
 
@@ -28,6 +29,7 @@ icons/                  アプリアイコン（maskable は Android 用）
 
 - 予定は端末の localStorage に `my-month-calendar-v1` というキーで保存されます。**このキーと形式は変えないでください**（既存の予定が読めなくなります）。
 - 起動時にブラウザへ「データを自動削除しない」よう依頼します（`navigator.storage.persist()`）。ホーム画面にインストールすると許可されやすくなります。
+- 会社の休みは別のキー `my-month-calendar-offdays-v1` に日付の一覧として保存されます。
 - メニューからバックアップ（JSON）を保存・復元できます。機種変更のときはこれで移せます。
 
 ## 更新するとき
