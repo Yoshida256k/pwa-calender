@@ -5,7 +5,7 @@ import { addMonths, fromKey, isSameMonth, monthLabel, startOfMonth } from './dat
 import { createEditor } from './editor.js';
 import { setupMenu } from './menu.js';
 import { canInstall, initPwa, isInstalled, onInstallStateChange, promptInstall, requestPersistence } from './pwa.js';
-import { createNoteStore, meta } from './store.js';
+import { createNoteStore, createOffDayStore, meta } from './store.js';
 import { onHorizontalSwipe } from './swipe.js';
 
 const $ = id => document.getElementById(id);
@@ -34,6 +34,11 @@ const store = createNoteStore({
   onError: () => showStatus('保存できませんでした。端末の空き容量を確認してください', { error: true }),
 });
 
+const offDays = createOffDayStore({
+  onSaved: () => showStatus('保存しました ✓'),
+  onError: () => showStatus('保存できませんでした。端末の空き容量を確認してください', { error: true }),
+});
+
 // ---------- カレンダー ----------
 let shownMonth = startOfMonth(new Date());
 
@@ -41,7 +46,7 @@ function render() {
   const today = new Date();
   els.title.textContent = monthLabel(shownMonth);
   els.todayBtn.disabled = isSameMonth(shownMonth, today);
-  renderMonth(els.calendar, shownMonth, { getNote: store.get, today });
+  renderMonth(els.calendar, shownMonth, { getNote: store.get, isOffDay: offDays.has, today });
 }
 
 function goToMonth(month) {
@@ -51,6 +56,7 @@ function goToMonth(month) {
 
 const editor = createEditor({
   store,
+  offDays,
   onChange: render,
   // 入力画面で前日・翌日へ移動して月をまたいだら、背景のカレンダーも追従
   onNavigate(date) {
@@ -75,10 +81,10 @@ onHorizontalSwipe(els.calendar, {
 
 // アプリに戻ってきたとき: 日付が変わっていれば「今日」を更新、別の窓での変更も反映
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { store.reload(); render(); }
+  if (document.visibilityState === 'visible') { store.reload(); offDays.reload(); render(); }
 });
 window.addEventListener('storage', e => {
-  if (e.key === store.storageKey) { store.reload(); render(); }
+  if (e.key === store.storageKey || e.key === offDays.storageKey) { store.reload(); offDays.reload(); render(); }
 });
 
 // ---------- インストール案内 ----------
@@ -100,7 +106,7 @@ $('installBarClose').addEventListener('click', () => {
 onInstallStateChange(updateInstallBar);
 
 // ---------- 起動 ----------
-setupMenu({ store, onRestored: render, showStatus });
+setupMenu({ store, offDays, onRestored: render, showStatus });
 initPwa();
 requestPersistence();
 render();

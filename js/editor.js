@@ -1,24 +1,31 @@
 // 予定の入力画面
 
 import { addDays, dayLabel, toKey } from './dates.js';
+import { holidayName } from './holidays.js';
 import { closeOnBackdropClick, openModal } from './modal.js';
 
 /**
  * @param {{
  *   store: ReturnType<import('./store.js').createNoteStore>,
+ *   offDays: ReturnType<import('./store.js').createOffDayStore>,
  *   onChange: () => void,
  *   onNavigate: (date: Date) => void,
  * }} deps
  */
-export function createEditor({ store, onChange, onNavigate }) {
+export function createEditor({ store, offDays, onChange, onNavigate }) {
   const dialog = document.getElementById('editor');
   const title = document.getElementById('editorTitle');
   const text = document.getElementById('editorText');
+  const holiday = document.getElementById('editorHoliday');
+  const offDay = document.getElementById('editorOffDay');
   let current = new Date();
 
   function show(date) {
     current = date;
     title.textContent = dayLabel(date);
+    title.classList.toggle('red', date.getDay() === 0 || Boolean(holidayName(date)));
+    holiday.textContent = holidayName(date);
+    offDay.checked = offDays.has(toKey(date));
     text.value = store.get(toKey(date));
   }
 
@@ -34,6 +41,11 @@ export function createEditor({ store, onChange, onNavigate }) {
 
   text.addEventListener('input', () => {
     store.set(toKey(current), text.value);
+    onChange();
+  });
+
+  offDay.addEventListener('change', () => {
+    offDays.set(toKey(current), offDay.checked);
     onChange();
   });
 

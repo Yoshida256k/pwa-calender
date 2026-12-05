@@ -16,11 +16,12 @@ function setText(el, text, tone) {
 /**
  * @param {{
  *   store: ReturnType<import('./store.js').createNoteStore>,
+ *   offDays: ReturnType<import('./store.js').createOffDayStore>,
  *   onRestored: () => void,
  *   showStatus: (msg: string, opts?: { error?: boolean }) => void,
  * }} deps
  */
-export function setupMenu({ store, onRestored, showStatus }) {
+export function setupMenu({ store, offDays, onRestored, showStatus }) {
   const dialog = $('menu');
 
   function refreshInstall() {
@@ -51,7 +52,7 @@ export function setupMenu({ store, onRestored, showStatus }) {
     const { lastBackupAt } = meta.get();
     const count = store.count();
     setText($('backupState'),
-      `保存中の予定: ${count}日分 ／ 前回のバックアップ: ${lastBackupAt ? fullDateLabel(new Date(lastBackupAt)) : 'まだありません'}`);
+      `保存中の予定: ${count}日分・会社の休み: ${offDays.count()}日 ／ 前回のバックアップ: ${lastBackupAt ? fullDateLabel(new Date(lastBackupAt)) : 'まだありません'}`);
   }
 
   function refresh() {
@@ -59,6 +60,8 @@ export function setupMenu({ store, onRestored, showStatus }) {
     refreshProtection();
     $('shareBtn').hidden = !canShareBackup();
   }
+
+  const backupData = () => ({ notes: store.all(), offDays: offDays.all() });
 
   const markBackedUp = () => { meta.update({ lastBackupAt: Date.now() }); refreshProtection(); };
 
@@ -72,14 +75,14 @@ export function setupMenu({ store, onRestored, showStatus }) {
   });
 
   $('exportBtn').addEventListener('click', () => {
-    downloadBackup(store.all());
+    downloadBackup(backupData());
     markBackedUp();
     showStatus('バックアップを「ダウンロード」に保存しました');
   });
 
   $('shareBtn').addEventListener('click', async () => {
     try {
-      if (await shareBackup(store.all())) {
+      if (await shareBackup(backupData())) {
         markBackedUp();
         showStatus('バックアップを送りました');
       }
@@ -95,17 +98,19 @@ export function setupMenu({ store, onRestored, showStatus }) {
     fileInput.value = '';
     if (!file) return;
     try {
-      const notes = parseBackup(await file.text());
+      const { notes, offDays: offList } = parseBackup(await file.text());
       const days = Object.keys(notes).length;
-      if (days === 0) throw new Error('バックアップに予定が入っていません');
+      if (days === 0 && offList.length === 0) throw new Error('バックアップに予定が入っていません');
+      const summary = `${days}日分の予定${offList.length ? `と会社の休み${offList.length}日` : ''}`;
       const ok = confirm(
-        `${days}日分の予定を復元します。\n同じ日に今の予定がある場合は、バックアップの内容に置き換わります。\nよろしいですか？`,
+        `${summary}を復元します。\n同じ日に今の予定がある場合は、バックアップの内容に置き換わります。\nよろしいですか？`,
       );
       if (!ok) return;
-      if (!store.restore(notes)) throw new Error('保存できませんでした');
+      if (days && !store.restore(notes)) throw new Error('保存できませんでした');
+      if (offList.length && !offDays.restore(offList)) throw new Error('保存できませんでした');
       onRestored();
       refreshProtection();
-      showStatus(`${days}日分の予定を復元しました`);
+      showStatus(`${summary}を復元しました`);
     } catch (e) {
       showStatus(e instanceof Error ? e.message : '復元できませんでした', { error: true });
     }

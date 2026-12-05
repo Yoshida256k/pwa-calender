@@ -5,6 +5,7 @@
 
 const NOTES_KEY = 'my-month-calendar-v1';
 const META_KEY = 'my-month-calendar-meta-v1';
+const OFF_DAYS_KEY = 'my-month-calendar-offdays-v1';
 const RESCUE_PREFIX = 'my-month-calendar-rescue-';
 
 function readRaw(key) {
@@ -69,6 +70,56 @@ export function createNoteStore({ onSaved, onError } = {}) {
     reload() { notes = load(); },
 
     storageKey: NOTES_KEY,
+  };
+}
+
+/**
+ * 会社の休みの日。予定とは別のキーに ["YYYY-MM-DD", ...] の形で保存します。
+ * @param {{ onSaved?: () => void, onError?: (e: unknown) => void }} handlers
+ */
+export function createOffDayStore({ onSaved, onError } = {}) {
+  let days = load();
+
+  function load() {
+    try {
+      const v = JSON.parse(readRaw(OFF_DAYS_KEY) || '[]');
+      return new Set(Array.isArray(v) ? v.filter(k => typeof k === 'string') : []);
+    } catch { return new Set(); }
+  }
+
+  function write() {
+    try {
+      localStorage.setItem(OFF_DAYS_KEY, JSON.stringify([...days].sort()));
+      onSaved?.();
+      return true;
+    } catch (e) {
+      onError?.(e);
+      return false;
+    }
+  }
+
+  return {
+    has: key => days.has(key),
+
+    set(key, off) {
+      if (off) days.add(key);
+      else days.delete(key);
+      return write();
+    },
+
+    all: () => [...days].sort(),
+
+    count: () => days.size,
+
+    /** バックアップの内容を取り込む（今の休みに追加） */
+    restore(incoming) {
+      incoming.forEach(k => days.add(k));
+      return write();
+    },
+
+    reload() { days = load(); },
+
+    storageKey: OFF_DAYS_KEY,
   };
 }
 
