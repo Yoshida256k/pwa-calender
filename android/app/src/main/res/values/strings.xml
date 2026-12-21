@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">マイカレンダー</string>
+    <string name="widget_description">今月のカレンダー（予定・祝日・会社の休み）</string>
+</resources>

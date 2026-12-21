@@ -4,7 +4,7 @@
 // つながらない・遅い（3 秒以上）ときは保存済みのファイルで表示する。
 // ファイルを追加・削除したら APP_FILES を直し、CACHE_VERSION を上げること。
 
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const CACHE_PREFIX = 'my-calendar-pwa-';
 const CACHE = CACHE_PREFIX + CACHE_VERSION;
 const NETWORK_TIMEOUT_MS = 3000;
@@ -51,7 +51,10 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // アプリ版のダウンロードページと APK はキャッシュしない
+  if (url.pathname.includes('/download/')) return;
   event.respondWith(networkFirst(request));
 });
 

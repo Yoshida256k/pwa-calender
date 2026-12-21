@@ -2,6 +2,9 @@
 
 日曜始まり・自動保存のシンプルな月間カレンダー。GitHub Pages で公開し、Android の Chrome からホーム画面にインストールして使います。
 
+> **Android アプリ版があります**（`android/`）。ウィジェットと月ごとのメモ欄はアプリ版だけの機能です。
+> ダウンロード: https://yoshida256k.github.io/pwa-calender/download/ ／ 詳しくは [android/README.md](android/README.md)
+
 公開URL: https://yoshida256k.github.io/pwa-calender/
 
 ## ファイル構成
@@ -23,6 +26,8 @@ js/swipe.js             左右スワイプで月移動
 js/dates.js             日付の計算
 js/holidays.js          日本の祝日の計算（2000〜2099年）
 icons/                  アプリアイコン（maskable は Android 用）
+download/               Android アプリ版のダウンロードページと APK
+android/                Android アプリ版（Kotlin）のソース
 ```
 
 ## データの保持について
