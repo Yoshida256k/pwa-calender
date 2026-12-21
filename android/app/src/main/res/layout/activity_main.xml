@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingStart="4dp"
+    android:paddingEnd="4dp">
+
+    <!-- ヘッダー -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView android:id="@+id/prevMonth" style="@style/IconButton"
+            android:contentDescription="前の月" android:text="‹" />
+
+        <TextView android:id="@+id/monthTitle"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minWidth="120dp" android:gravity="center"
+            android:textSize="19sp" android:textStyle="bold" android:maxLines="1" />
+
+        <TextView android:id="@+id/nextMonth" style="@style/IconButton"
+            android:contentDescription="次の月" android:text="›" />
+
+        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+
+        <TextView android:id="@+id/todayBtn" style="@style/TextButton" android:text="今日" />
+
+        <TextView android:id="@+id/menuBtn" style="@style/IconButton"
+            android:layout_marginStart="4dp"
+            android:contentDescription="メニュー" android:text="☰" />
+    </LinearLayout>
+
+    <!-- 曜日 -->
+    <LinearLayout android:id="@+id/weekdays"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginBottom="2dp" android:orientation="horizontal" />
+
+    <!-- カレンダー本体（6 週 × 7 日。コードで作る） -->
+    <LinearLayout android:id="@+id/calendar"
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:orientation="vertical" />
+
+    <!-- 月ごとのメモ（4 行分の固定の高さ） -->
+    <EditText android:id="@+id/memo"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:layout_marginBottom="4dp"
+        android:background="@drawable/memo_state"
+        android:paddingStart="8dp" android:paddingEnd="8dp"
+        android:paddingTop="5dp" android:paddingBottom="5dp"
+        android:gravity="top|start"
+        android:inputType="textMultiLine"
+        android:lines="4" android:minLines="4" android:maxLines="4"
+        android:scrollbars="vertical"
+        android:textSize="14sp" android:lineSpacingExtra="1dp"
+        android:textColor="@color/fg" android:textColorHint="#999999"
+        android:importantForAutofill="no" />
+</LinearLayout>

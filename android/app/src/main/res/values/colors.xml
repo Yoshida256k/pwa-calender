@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PWA 版と同じ色 -->
+<resources>
+    <color name="bg">#FFFFFF</color>
+    <color name="fg">#222222</color>
+    <color name="line">#DCDFE4</color>
+    <color name="soft">#F2F3F5</color>
+    <color name="accent">#4A6378</color>
+    <color name="accent_soft">#E6EEF5</color>
+    <color name="sun">#C62828</color>
+    <color name="sat">#1565C0</color>
+    <!-- 会社の休みのマスの色 -->
+    <color name="off">#FFE9D6</color>
+    <color name="off_line">#F3C9A4</color>
+    <color name="other_bg">#F7F7F7</color>
+    <color name="other_fg">#AAAAAA</color>
+</resources>
