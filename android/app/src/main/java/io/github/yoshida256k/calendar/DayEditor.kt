@@ -7,6 +7,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.ViewGroup
+import android.view.Window
 import android.view.WindowManager
 import android.widget.CheckBox
 import android.widget.EditText
@@ -18,8 +19,9 @@ import kotlin.math.min
 class DayEditor(
     private val activity: Activity,
     private val store: CalendarStore,
-    private val onChange: () -> Unit,
-    private val onNavigate: (LocalDate) -> Unit,
+    private val onChange: () -> Unit = {},
+    private val onNavigate: (LocalDate) -> Unit = {},
+    private val onClose: () -> Unit = {},
 ) {
     private val dialog = Dialog(activity, R.style.EditorDialog).apply {
         setContentView(R.layout.dialog_editor)
@@ -64,26 +66,16 @@ class DayEditor(
                 }
                 .show()
         }
-        dialog.setOnDismissListener { store.flush() }
+        dialog.setOnDismissListener { store.flush(); onClose() }
     }
 
-    fun open(date: LocalDate) {
+    fun open(date: LocalDate): Dialog {
         show(date)
-        dialog.window?.apply {
-            val metrics = activity.resources.displayMetrics
-            val width = min((560 * metrics.density).toInt(), metrics.widthPixels - (16 * metrics.density).toInt())
-            setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
-            setGravity(Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-            attributes = attributes.apply { y = (40 * metrics.density).toInt() }
-            // 空の日はすぐ入力できるようにキーボードを出す。予定がある日はまず内容を見せる。
-            setSoftInputMode(
-                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
-                    if (text.text.isEmpty()) WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
-                    else WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN,
-            )
-        }
+        // 空の日はすぐ入力できるようにキーボードを出す。予定がある日はまず内容を見せる。
+        dialog.window?.placeEditor(activity, showKeyboard = text.text.isEmpty())
         dialog.show()
         if (text.text.isEmpty()) focusText() else text.clearFocus()
+        return dialog
     }
 
     private fun show(date: LocalDate) {
@@ -107,4 +99,18 @@ class DayEditor(
         text.requestFocus()
         text.setSelection(text.text.length)
     }
+}
+
+/** 入力窓を画面の上寄りに置く（下はキーボードが出るため） */
+internal fun Window.placeEditor(activity: Activity, showKeyboard: Boolean) {
+    val metrics = activity.resources.displayMetrics
+    val width = min((560 * metrics.density).toInt(), metrics.widthPixels - (16 * metrics.density).toInt())
+    setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+    setGravity(Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+    attributes = attributes.apply { y = (40 * metrics.density).toInt() }
+    setSoftInputMode(
+        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+            if (showKeyboard) WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+            else WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN,
+    )
 }

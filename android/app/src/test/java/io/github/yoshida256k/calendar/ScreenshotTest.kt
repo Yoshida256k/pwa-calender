@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** 画面とウィジェットの見た目を画像に書き出して確認する（app/build/outputs/roborazzi/） */
 @RunWith(RobolectricTestRunner::class)
@@ -24,7 +25,7 @@ class ScreenshotTest {
         store.setNote(today.withDayOfMonth(3), "ゴミ出し\n買い物")
         store.setOff(today.withDayOfMonth(26), true)
         store.setOff(today.withDayOfMonth(27), true)
-        store.setMemo(java.time.YearMonth.from(today), "年賀状を出す\n灯油を買う\n大掃除は28日")
+        store.setMemo(YearMonth.from(today), "年賀状を出す\n灯油を買う\n大掃除は28日\n母の薬をもらう\n5行目は省略")
         store.flush()
     }
 
@@ -36,21 +37,37 @@ class ScreenshotTest {
 
     @Test fun editor() {
         sampleData()
-        val intent = android.content.Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
-            .putExtra(MainActivity.EXTRA_DATE, LocalDate.of(2026, 9, 23).toString())
-        Robolectric.buildActivity(MainActivity::class.java, intent).setup()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        Robolectric.buildActivity(OverlayActivity::class.java, OverlayActivity.forDay(context, LocalDate.of(2026, 9, 23))).setup()
         com.github.takahirom.roborazzi.captureScreenRoboImage("build/screenshots/editor.png")
+    }
+
+    @Test fun memoEditor() {
+        sampleData()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        Robolectric.buildActivity(OverlayActivity::class.java, OverlayActivity.forMemo(context, YearMonth.now())).setup()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/screenshots/memo-editor.png")
     }
 
     @Test fun widget() {
         sampleData()
+        drawWidget("widget", 360, 380)
+        drawWidget("widget-small", 300, 280)
+    }
+
+    @Test fun widgetEmptyMemo() {
+        CalendarStore.get(ApplicationProvider.getApplicationContext()).setMemo(YearMonth.now(), "")
+        drawWidget("widget-empty-memo", 360, 380)
+    }
+
+    private fun drawWidget(name: String, widthDp: Int, heightDp: Int) {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val parent = FrameLayout(context)
         val view = CalendarWidget.buildViews(context, LocalDate.now()).apply(context, parent)
         val d = context.resources.displayMetrics.density
         view.measure(
-            View.MeasureSpec.makeMeasureSpec((360 * d).toInt(), View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec((380 * d).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((widthDp * d).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((heightDp * d).toInt(), View.MeasureSpec.EXACTLY),
         )
         view.layout(0, 0, view.measuredWidth, view.measuredHeight)
         // ホーム画面の壁紙の代わりに灰色の背景に描く
@@ -60,7 +77,7 @@ class ScreenshotTest {
         canvas.translate(20f, 20f)
         view.draw(canvas)
         java.io.File("build/screenshots").mkdirs()
-        java.io.File("build/screenshots/widget.png").outputStream().use {
+        java.io.File("build/screenshots/$name.png").outputStream().use {
             bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
     }

@@ -3,6 +3,7 @@
 <resources>
     <color name="bg">#FFFFFF</color>
     <color name="fg">#222222</color>
+    <color name="hint">#777777</color>
     <color name="line">#DCDFE4</color>
     <color name="soft">#F2F3F5</color>
     <color name="accent">#4A6378</color>

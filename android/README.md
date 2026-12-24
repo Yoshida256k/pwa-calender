@@ -4,7 +4,7 @@ PWA 版（リポジトリ直下）を Kotlin のネイティブアプリにし�
 PWA 版の機能（予定・祝日・会社の休み・バックアップ）に加えて、次の機能があります。
 
 - 月ごとのメモ欄（カレンダーの下、4 行分の固定の高さ）
-- ホーム画面のウィジェット（今月のカレンダー表。日付をタップするとその日の入力画面が開く）
+- ホーム画面のウィジェット（今月のカレンダー表と月のメモ。日付やメモ欄をタップすると、アプリ本体を開かずにホーム画面の上で入力できる）
 - バックアップの書き出し・読み込み（テキストファイル。PWA 版のバックアップも読める）
 
 配布: ビルドした APK を `../download/mycalendar.apk` に置くと、
@@ -15,6 +15,8 @@ GitHub Pages の https://yoshida256k.github.io/pwa-calender/download/ からダ�
 ```
 app/src/main/java/.../MainActivity.kt    月間カレンダー・メモ欄・メニュー（バックアップ）
 app/src/main/java/.../DayEditor.kt       予定の入力画面
+app/src/main/java/.../MemoEditor.kt      月のメモの入力窓（ウィジェット用）
+app/src/main/java/.../OverlayActivity.kt ウィジェットから入力窓だけを開くための透明な画面
 app/src/main/java/.../CalendarWidget.kt  ホーム画面のウィジェット
 app/src/main/java/.../CalendarStore.kt   データの保存（端末内の calendar.json）
 app/src/main/java/.../Backup.kt          バックアップの形式（PWA 版と共通の JSON）

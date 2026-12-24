@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ウィジェットのレイアウト（6 週 × 7 日 = 42 マス）を生成する。
+"""ウィジェットのレイアウト（6 週 × 7 日 = 42 マスと、下の月のメモ欄）を生成する。
 
 RemoteViews ではマスをコードで増やせないため、42 マス分を XML に書き出す。
 使い方: python3 tools/gen_widget_layout.py
@@ -48,6 +48,16 @@ for r in range(6):
                 android:textColor="@color/fg" android:textSize="8sp" android:lineSpacingMultiplier="0.95" />
         </LinearLayout>''')
     out.append('    </LinearLayout>')
+# 月のメモ。アプリ本体と同じく 4 行分の固定の高さ
+# （行数で指定すると、日本語の有無で行の高さが変わり、欄の大きさが動いてしまう）
+out.append('''
+    <TextView android:id="@+id/w_memo"
+        android:layout_width="match_parent" android:layout_height="72sp"
+        android:layout_marginStart="1dp" android:layout_marginEnd="1dp" android:layout_marginTop="3dp"
+        android:background="@drawable/memo_bg"
+        android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="3dp" android:paddingBottom="3dp"
+        android:gravity="top|start" android:maxLines="4" android:ellipsize="end" android:includeFontPadding="false"
+        android:textColor="@color/fg" android:textSize="11sp" />''')
 out.append('</LinearLayout>\n')
 OUT.write_text('\n'.join(out), encoding='utf-8')
 print('wrote', OUT)

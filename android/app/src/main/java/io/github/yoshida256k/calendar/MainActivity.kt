@@ -387,13 +387,6 @@ class MainActivity : Activity() {
                 intent.action = null
             }
         }
-        intent.getStringExtra(EXTRA_DATE)?.let { key ->
-            intent.removeExtra(EXTRA_DATE)
-            val date = runCatching { LocalDate.parse(key) }.getOrNull() ?: return
-            shownMonth = YearMonth.from(date)
-            render()
-            editor.open(date)
-        }
     }
 
     private fun importFrom(uri: Uri) {
@@ -447,6 +440,7 @@ class MainActivity : Activity() {
                 ・入力画面の「会社の休み」にチェックを入れると、その日のマスに色が付きます。
                 ・下のメモ欄は月ごとのメモです。
                 ・ホーム画面を長押しして「ウィジェット」から「マイカレンダー」を選ぶと、ホーム画面に今月のカレンダーを置けます。
+                ・ウィジェットの日付やメモ欄をタップすると、アプリを開かずにそのまま入力できます。
 
                 保存中: 予定 ${data.notes.size}日分・会社の休み ${data.offDays.size}日・月のメモ ${data.memos.size}か月分
                 前回のバックアップ: $lastText
@@ -467,7 +461,6 @@ class MainActivity : Activity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
-        const val EXTRA_DATE = "date"
         private const val STATE_MONTH = "month"
         private const val REQ_EXPORT = 1
         private const val REQ_IMPORT = 2

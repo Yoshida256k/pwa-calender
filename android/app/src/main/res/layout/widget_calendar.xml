@@ -439,4 +439,12 @@
                 android:textColor="@color/fg" android:textSize="8sp" android:lineSpacingMultiplier="0.95" />
         </LinearLayout>
     </LinearLayout>
+
+    <TextView android:id="@+id/w_memo"
+        android:layout_width="match_parent" android:layout_height="72sp"
+        android:layout_marginStart="1dp" android:layout_marginEnd="1dp" android:layout_marginTop="3dp"
+        android:background="@drawable/memo_bg"
+        android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="3dp" android:paddingBottom="3dp"
+        android:gravity="top|start" android:maxLines="4" android:ellipsize="end" android:includeFontPadding="false"
+        android:textColor="@color/fg" android:textSize="11sp" />
 </LinearLayout>
