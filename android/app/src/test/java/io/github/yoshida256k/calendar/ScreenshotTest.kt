@@ -52,7 +52,26 @@ class ScreenshotTest {
     @Test fun widget() {
         sampleData()
         drawWidget("widget", 360, 380)
-        drawWidget("widget-small", 300, 280)
+        drawWidget("widget-narrow", 250, 300)
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        for (size in TextSize.entries) {
+            TextSize.set(context, size)
+            drawWidget("widget-$size", 360, 380)
+            drawWidget("widget-tall-$size", 360, 520, LocalDate.of(2026, 9, 23))
+        }
+    }
+
+    @Test fun mainScreenXLarge() {
+        sampleData()
+        TextSize.set(ApplicationProvider.getApplicationContext(), TextSize.XLARGE)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        activity.window.decorView.captureRoboImage("build/screenshots/main-xlarge.png")
+    }
+
+    @Test fun textSizeDialog() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        Robolectric.buildActivity(OverlayActivity::class.java, OverlayActivity.forTextSize(context)).setup()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/screenshots/text-size.png")
     }
 
     @Test fun widgetEmptyMemo() {
@@ -60,10 +79,10 @@ class ScreenshotTest {
         drawWidget("widget-empty-memo", 360, 380)
     }
 
-    private fun drawWidget(name: String, widthDp: Int, heightDp: Int) {
+    private fun drawWidget(name: String, widthDp: Int, heightDp: Int, today: LocalDate = LocalDate.now()) {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val parent = FrameLayout(context)
-        val view = CalendarWidget.buildViews(context, LocalDate.now()).apply(context, parent)
+        val view = CalendarWidget.buildViews(context, today).apply(context, parent)
         val d = context.resources.displayMetrics.density
         view.measure(
             View.MeasureSpec.makeMeasureSpec((widthDp * d).toInt(), View.MeasureSpec.EXACTLY),

@@ -16,8 +16,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // 更新するたびに versionCode を 1 つ上げる（上げないと上書きインストールできない）
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     // アップデートを上書きインストールできるよう、毎回同じ鍵で署名する。
