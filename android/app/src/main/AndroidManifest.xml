@@ -34,6 +34,15 @@
             </intent-filter>
         </activity>
 
+        <!-- ウィジェットから開く入力窓。アプリ本体とは別の画面として、履歴にも残さない -->
+        <activity
+            android:name=".OverlayActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/OverlayTheme" />
+
         <receiver
             android:name=".CalendarWidget"
             android:exported="true"

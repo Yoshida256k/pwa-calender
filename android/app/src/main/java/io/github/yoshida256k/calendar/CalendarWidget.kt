@@ -8,7 +8,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
-import android.net.Uri
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -19,8 +18,9 @@ import java.time.YearMonth
 import java.time.ZoneId
 
 /**
- * ホーム画面のウィジェット: 今月のカレンダー表。
- * 予定・祝日・会社の休みを表示し、日付をタップするとその日の入力画面が開く。
+ * ホーム画面のウィジェット: 今月のカレンダー表と月のメモ。
+ * 日付やメモ欄をタップすると、ホーム画面の上に入力窓が開く（OverlayActivity）。
+ * 年月の見出しをタップするとアプリ本体が開く。
  * 予定を変えたとき・日付が変わったときに自動で書き直す。
  */
 class CalendarWidget : AppWidgetProvider() {
@@ -69,7 +69,9 @@ class CalendarWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_calendar)
 
             views.setTextViewText(R.id.w_title, monthLabel(month))
-            views.setOnClickPendingIntent(R.id.w_title, openApp(context, null, 0))
+            views.setOnClickPendingIntent(R.id.w_title, activity(context, 0,
+                Intent(context, MainActivity::class.java)
+                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)))
 
             monthGrid(month).forEachIndexed { i, date ->
                 val other = YearMonth.from(date) != month
@@ -92,8 +94,13 @@ class CalendarWidget : AppWidgetProvider() {
                 }
 
                 views.setTextViewText(NOTE_IDS[i], noteText(context, holiday, store.note(date), other))
-                views.setOnClickPendingIntent(CELL_IDS[i], openApp(context, date, i + 1))
+                views.setOnClickPendingIntent(CELL_IDS[i], activity(context, i + 1, OverlayActivity.forDay(context, date)))
             }
+
+            val memo = store.memo(month)
+            views.setTextViewText(R.id.w_memo, memo.ifEmpty { "${month.monthValue}月のメモ（タップして入力）" })
+            views.setTextColor(R.id.w_memo, context.getColor(if (memo.isEmpty()) R.color.hint else R.color.fg))
+            views.setOnClickPendingIntent(R.id.w_memo, activity(context, 0, OverlayActivity.forMemo(context, month)))
             return views
         }
 
@@ -116,17 +123,9 @@ class CalendarWidget : AppWidgetProvider() {
             return sb
         }
 
-        private fun openApp(context: Context, date: LocalDate?, requestCode: Int): PendingIntent {
-            val intent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                if (date != null) {
-                    putExtra(MainActivity.EXTRA_DATE, date.key())
-                    data = Uri.parse("mycalendar://day/${date.key()}") // マスごとに別の操作として区別させる
-                }
-            }
-            return PendingIntent.getActivity(context, requestCode, intent,
+        private fun activity(context: Context, requestCode: Int, intent: Intent): PendingIntent =
+            PendingIntent.getActivity(context, requestCode, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        }
 
         private fun refreshIntent(context: Context): PendingIntent =
             PendingIntent.getBroadcast(context, 0,
