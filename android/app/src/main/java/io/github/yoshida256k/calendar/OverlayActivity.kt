@@ -26,6 +26,7 @@ class OverlayActivity : Activity() {
         dialog = when {
             date != null -> DayEditor(this, store, onClose = ::finish).open(date)
             month != null -> MemoEditor(this, store, onClose = ::finish).open(month)
+            intent.data == TEXT_SIZE_URI -> TextSize.showDialog(this, onClose = ::finish)
             else -> { finish(); null }
         }
     }
@@ -49,14 +50,18 @@ class OverlayActivity : Activity() {
         private const val EXTRA_DATE = "date"
         private const val EXTRA_MONTH = "month"
 
+        private val TEXT_SIZE_URI = Uri.parse("mycalendar://text-size")
+
         fun forDay(context: Context, date: LocalDate): Intent =
-            intent(context, "mycalendar://day/${date.key()}").putExtra(EXTRA_DATE, date.key())
+            intent(context, Uri.parse("mycalendar://day/${date.key()}")).putExtra(EXTRA_DATE, date.key())
 
         fun forMemo(context: Context, month: YearMonth): Intent =
-            intent(context, "mycalendar://memo/${month.key()}").putExtra(EXTRA_MONTH, month.key())
+            intent(context, Uri.parse("mycalendar://memo/${month.key()}")).putExtra(EXTRA_MONTH, month.key())
 
-        private fun intent(context: Context, uri: String) = Intent(context, OverlayActivity::class.java).apply {
-            data = Uri.parse(uri) // マスごとに別の操作として区別させる
+        fun forTextSize(context: Context): Intent = intent(context, TEXT_SIZE_URI)
+
+        private fun intent(context: Context, uri: Uri) = Intent(context, OverlayActivity::class.java).apply {
+            data = uri // マスごとに別の操作として区別させる
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
     }

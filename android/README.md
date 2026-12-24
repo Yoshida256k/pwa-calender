@@ -4,7 +4,8 @@ PWA 版（リポジトリ直下）を Kotlin のネイティブアプリにし�
 PWA 版の機能（予定・祝日・会社の休み・バックアップ）に加えて、次の機能があります。
 
 - 月ごとのメモ欄（カレンダーの下、4 行分の固定の高さ）
-- ホーム画面のウィジェット（今月のカレンダー表と月のメモ。日付やメモ欄をタップすると、アプリ本体を開かずにホーム画面の上で入力できる）
+- ホーム画面のウィジェット（月のカレンダー表とメモ。日付やメモ欄をタップすると、アプリ本体を開かずにホーム画面の上で入力できる。「‹」「›」で月を移動）
+- 文字の大きさの変更（小・標準・大・特大。アプリとウィジェットの両方に反映）
 - バックアップの書き出し・読み込み（テキストファイル。PWA 版のバックアップも読める）
 
 配布: ビルドした APK を `../download/mycalendar.apk` に置くと、
@@ -17,12 +18,13 @@ app/src/main/java/.../MainActivity.kt    月間カレンダー・メモ欄・メ
 app/src/main/java/.../DayEditor.kt       予定の入力画面
 app/src/main/java/.../MemoEditor.kt      月のメモの入力窓（ウィジェット用）
 app/src/main/java/.../OverlayActivity.kt ウィジェットから入力窓だけを開くための透明な画面
+app/src/main/java/.../TextSize.kt        文字の大きさの設定
 app/src/main/java/.../CalendarWidget.kt  ホーム画面のウィジェット
 app/src/main/java/.../CalendarStore.kt   データの保存（端末内の calendar.json）
 app/src/main/java/.../Backup.kt          バックアップの形式（PWA 版と共通の JSON）
 app/src/main/java/.../Holidays.kt        日本の祝日の計算（2000〜2099 年）
 app/src/main/java/.../Dates.kt           日付の計算
-app/src/main/res/layout/widget_calendar.xml  ウィジェットの見た目（tools/gen_widget_layout.py で生成）
+app/src/main/res/layout/widget_calendar*.xml  ウィジェットの見た目（文字の大きさごと。tools/gen_widget_layout.py で生成）
 app/src/test/                            祝日・バックアップのテスト、画面のスクリーンショット
 ```
 

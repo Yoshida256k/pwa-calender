@@ -93,6 +93,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        applyTextSize() // ウィジェット側で変えられていることがある
         render() // 日付が変わっていれば「今日」を更新
     }
 
@@ -164,7 +165,6 @@ class MainActivity : Activity() {
             foreground = getDrawable(R.drawable.press_bg)
         }
         val num = TextView(this).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             minWidth = dp(20)
@@ -173,13 +173,11 @@ class MainActivity : Activity() {
             minHeight = dp(18)
         }
         val holiday = TextView(this).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
             setTextColor(getColor(R.color.sun))
             maxLines = 2
             includeFontPadding = false
         }
         val note = TextView(this).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
             setLineSpacing(0f, 1.05f)
             includeFontPadding = false
             ellipsize = TextUtils.TruncateAt.END
@@ -190,6 +188,17 @@ class MainActivity : Activity() {
         val cell = Cell(root, num, holiday, note)
         root.setOnClickListener { editor.open(cell.date) }
         return cell
+    }
+
+    private fun applyTextSize() {
+        val scale = TextSize.get(this).scale
+        fun TextView.size(sp: Float) = setTextSize(TypedValue.COMPLEX_UNIT_SP, sp * scale)
+        for (cell in cells) {
+            cell.num.size(12f)
+            cell.holiday.size(9f)
+            cell.note.size(10.5f)
+        }
+        memo.size(14f)
     }
 
     // ---------- 描画 ----------
@@ -296,13 +305,15 @@ class MainActivity : Activity() {
             menu.add(0, 1, 0, "バックアップをファイルに保存")
             menu.add(0, 2, 1, "バックアップを送る（Googleドライブ・LINE など）")
             menu.add(0, 3, 2, "バックアップから復元")
-            menu.add(0, 4, 3, "使い方・保存の状態")
+            menu.add(0, 5, 3, "文字の大きさ")
+            menu.add(0, 4, 4, "使い方・保存の状態")
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> exportToFile()
                     2 -> shareBackup()
                     3 -> pickBackupFile()
                     4 -> showAbout()
+                    5 -> TextSize.showDialog(this@MainActivity, onChange = ::applyTextSize)
                 }
                 true
             }
@@ -387,6 +398,13 @@ class MainActivity : Activity() {
                 intent.action = null
             }
         }
+        // ウィジェットの見出しから開いたときは、同じ月を表示する
+        intent.getStringExtra(EXTRA_MONTH)?.let { key ->
+            intent.removeExtra(EXTRA_MONTH)
+            // 「最近使ったアプリ」から開き直したときは、前のタップの月が残っているので使わない
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+            runCatching { YearMonth.parse(key) }.getOrNull()?.let(::goToMonth)
+        }
     }
 
     private fun importFrom(uri: Uri) {
@@ -427,7 +445,7 @@ class MainActivity : Activity() {
     private fun showAbout() {
         store.flush()
         val data = store.snapshot()
-        val last = prefs().getLong(PREF_LAST_BACKUP, 0L)
+        val last = settings().getLong(PREF_LAST_BACKUP, 0L)
         val lastText = if (last == 0L) "まだありません"
         else fullDateLabel(Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault()).toLocalDate())
         AlertDialog.Builder(this)
@@ -439,8 +457,10 @@ class MainActivity : Activity() {
                 ・祝日は赤い数字で表示されます。
                 ・入力画面の「会社の休み」にチェックを入れると、その日のマスに色が付きます。
                 ・下のメモ欄は月ごとのメモです。
-                ・ホーム画面を長押しして「ウィジェット」から「マイカレンダー」を選ぶと、ホーム画面に今月のカレンダーを置けます。
+                ・ホーム画面を長押しして「ウィジェット」から「マイカレンダー」を選ぶと、ホーム画面にカレンダーを置けます。
                 ・ウィジェットの日付やメモ欄をタップすると、アプリを開かずにそのまま入力できます。
+                ・ウィジェットの「‹」「›」で月を移動できます。次の日になると今月に戻ります。
+                ・文字の大きさは、このメニューかウィジェットの「文字」で変えられます。
 
                 保存中: 予定 ${data.notes.size}日分・会社の休み ${data.offDays.size}日・月のメモ ${data.memos.size}か月分
                 前回のバックアップ: $lastText
@@ -452,15 +472,14 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun markBackedUp() = prefs().edit().putLong(PREF_LAST_BACKUP, System.currentTimeMillis()).apply()
-
-    private fun prefs() = getSharedPreferences("settings", MODE_PRIVATE)
+    private fun markBackedUp() = settings().edit().putLong(PREF_LAST_BACKUP, System.currentTimeMillis()).apply()
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        const val EXTRA_MONTH = "showMonth"
         private const val STATE_MONTH = "month"
         private const val REQ_EXPORT = 1
         private const val REQ_IMPORT = 2

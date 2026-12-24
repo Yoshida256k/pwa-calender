@@ -12,13 +12,15 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
+import android.view.View
 import android.widget.RemoteViews
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
 /**
- * ホーム画面のウィジェット: 今月のカレンダー表と月のメモ。
+ * ホーム画面のウィジェット: 月のカレンダー表とメモ。
+ * 「‹」「›」で月を移動できる。次の日になると今月の表示に戻る。
  * 日付やメモ欄をタップすると、ホーム画面の上に入力窓が開く（OverlayActivity）。
  * 年月の見出しをタップするとアプリ本体が開く。
  * 予定を変えたとき・日付が変わったときに自動で書き直す。
@@ -31,6 +33,9 @@ class CalendarWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
+            ACTION_PREV -> moveMonth(context, -1)
+            ACTION_NEXT -> moveMonth(context, 1)
+            ACTION_THIS_MONTH -> showMonth(context, YearMonth.now())
             ACTION_REFRESH,
             Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
@@ -48,6 +53,14 @@ class CalendarWidget : AppWidgetProvider() {
     companion object {
         private const val ACTION_REFRESH = "io.github.yoshida256k.calendar.WIDGET_REFRESH"
 
+        private const val ACTION_PREV = "io.github.yoshida256k.calendar.WIDGET_PREV"
+        private const val ACTION_NEXT = "io.github.yoshida256k.calendar.WIDGET_NEXT"
+        private const val ACTION_THIS_MONTH = "io.github.yoshida256k.calendar.WIDGET_THIS_MONTH"
+
+        private const val PREF_MONTH = "widgetMonth"
+        private const val PREF_MONTH_SET_ON = "widgetMonthSetOn"
+
+        private val WEEK_IDS = IntArray(6) { idOf("w_week_$it") }
         private val CELL_IDS = IntArray(42) { idOf("w_cell_$it") }
         private val NUM_IDS = IntArray(42) { idOf("w_num_$it") }
         private val NOTE_IDS = IntArray(42) { idOf("w_note_$it") }
@@ -63,17 +76,51 @@ class CalendarWidget : AppWidgetProvider() {
             scheduleMidnightRefresh(context)
         }
 
+        /** ウィジェットに表示する月。月を移動した日のうちはその月、それ以外は今月 */
+        fun shownMonth(context: Context, today: LocalDate): YearMonth {
+            val prefs = context.settings()
+            val month = prefs.getString(PREF_MONTH, null)
+            return if (month != null && prefs.getString(PREF_MONTH_SET_ON, null) == today.key()) YearMonth.parse(month)
+            else YearMonth.from(today)
+        }
+
+        private fun moveMonth(context: Context, months: Long) =
+            showMonth(context, shownMonth(context, LocalDate.now()).plusMonths(months))
+
+        private fun showMonth(context: Context, month: YearMonth) {
+            context.settings().edit()
+                .putString(PREF_MONTH, month.key())
+                .putString(PREF_MONTH_SET_ON, LocalDate.now().key())
+                .apply()
+            updateAll(context)
+        }
+
         fun buildViews(context: Context, today: LocalDate): RemoteViews {
             val store = CalendarStore.get(context)
-            val month = YearMonth.from(today)
-            val views = RemoteViews(context.packageName, R.layout.widget_calendar)
+            val month = shownMonth(context, today)
+            val views = RemoteViews(context.packageName, TextSize.get(context).widgetLayout)
 
             views.setTextViewText(R.id.w_title, monthLabel(month))
             views.setOnClickPendingIntent(R.id.w_title, activity(context, 0,
                 Intent(context, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_MONTH, month.key())
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)))
 
-            monthGrid(month).forEachIndexed { i, date ->
+            views.setOnClickPendingIntent(R.id.w_prev, broadcast(context, ACTION_PREV))
+            views.setOnClickPendingIntent(R.id.w_next, broadcast(context, ACTION_NEXT))
+            views.setOnClickPendingIntent(R.id.w_this_month, broadcast(context, ACTION_THIS_MONTH))
+            views.setViewVisibility(R.id.w_this_month,
+                if (month == YearMonth.from(today)) View.INVISIBLE else View.VISIBLE)
+            views.setOnClickPendingIntent(R.id.w_text_size, activity(context, 0, OverlayActivity.forTextSize(context)))
+
+            val dates = monthGrid(month)
+            // 丸ごと翌月の週は出さず、その分マスを高くする（翌月は「›」で見られる）
+            WEEK_IDS.forEachIndexed { week, id ->
+                val hasDay = YearMonth.from(dates[week * 7]) <= month
+                views.setViewVisibility(id, if (hasDay) View.VISIBLE else View.GONE)
+            }
+
+            dates.forEachIndexed { i, date ->
                 val other = YearMonth.from(date) != month
                 val holiday = Holidays.name(date)
                 val off = store.isOff(date)
@@ -128,8 +175,12 @@ class CalendarWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         private fun refreshIntent(context: Context): PendingIntent =
+            broadcast(context, ACTION_REFRESH)
+
+        private fun broadcast(context: Context, action: String): PendingIntent =
             PendingIntent.getBroadcast(context, 0,
-                Intent(context, CalendarWidget::class.java).setAction(ACTION_REFRESH),
+                Intent(context, CalendarWidget::class.java).setAction(action)
+                    .addFlags(Intent.FLAG_RECEIVER_FOREGROUND), // ボタンにすぐ反応させる
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         /** 日付が変わったら「今日」の印を動かすため、次の 0 時過ぎに書き直しを予約する */
